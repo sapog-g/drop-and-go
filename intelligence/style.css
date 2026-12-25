@@ -12,3 +12,4 @@
 @media print{canvas{height:auto;max-height:350px;object-fit:contain}#notice{font-size:11px}.top:has(+.lower){break-before:page}.lower{break-before:auto}#method{display:none}.side{break-inside:avoid}.top{margin:6px 0}}
 @media(max-width:600px){#heat:after{content:"Прокрутите таблицу вправо →";font-size:12px;color:#60736c}}
 @media(max-width:600px){#summary td,#summary th{font-size:11px;padding:10px 3px}}
+#inspect{display:block;color:#006644;margin:-12px auto 10px;font-size:13px}dialog{border:none;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:#f9faf4}dialog iframe{display:block;width:100%;height:calc(100% - 41px);border:0}body:has(dialog[open]){overflow:hidden}@media print{#inspect,dialog{display:none!important}}

@@ -29,7 +29,7 @@ function route(g,home,entry,exit,bin,box){
  const possible=g.nodes.map((p,i)=>i).filter(i=>dist(e,g.nodes[i])<=100&&dist(e,g.nodes[i])>=12&&dist(g.nodes[exit],g.nodes[i])>=12&&g.links[i].length>1)
  const best=possible.sort((a,b)=>cost(a)-cost(b)||s.d[a]-s.d[b])[0]??e[2]
  box??=best
- return {e,b,exit,bin,box,best,base,extra:delta(b[2],b[3]),alt:delta(box),mean:cost(box),direct:[e,...s.path(exit)],via:[e,...s.path(b[2]),b,...t.path(b[2]).reverse()],station:[e,...s.path(box),...t.path(box).reverse()]}
+ return {fallback:!possible.length&&box===e[2],e,b,exit,bin,box,best,base,extra:delta(b[2],b[3]),alt:delta(box),mean:cost(box),direct:[e,...s.path(exit)],via:[e,...s.path(b[2]),b,...t.path(b[2]).reverse()],station:[e,...s.path(box),...t.path(box).reverse()]}
 }
 function model(p,r){
  const n=p.orders*30*p.show*p.buy/10000

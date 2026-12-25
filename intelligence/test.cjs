@@ -10,9 +10,9 @@ assert.deepEqual(simulation(p,r),simulation(p,r))
 let count=0
 for(let g of vm.runInNewContext(fs.readFileSync('districts.js','utf8')+';districts')){
  for(let [i,h] of g.homes.entries()){
- const path=route(g,i,0)
+ for(let j=0;j<h[1].length;j++){const path=route(g,i,j)
  assert.ok(isFinite(path.extra+path.alt+path.base+path.mean)&&path.extra>=0&&path.alt>=0)
- count++
+ count++}
  }
 }
 console.log(count,'routes valid')

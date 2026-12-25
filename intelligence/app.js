@@ -11,12 +11,12 @@ function fields(){
  for(const [id,t,v,min,max,step,u] of inputs)if($(id))$(id).oninput=e=>{p[id]=+e.target.value;e.target.nextSibling.textContent=num(p[id],2)+' '+u;update()}
 }
 function district(){
- g=districts[+$('district').value];sel('home',g.homes.map(x=>x[0]))
+ g=districts[+$('district').value];sel('home',g.homes.map((x,i)=>x[0]+(g.homes.filter(y=>y[0]===x[0]).length>1?" · объект "+(i+1):"")))
  let ranked=g.homes.map(([a,es],i)=>[i,es.length>=3&&dist(es[0],[570,600])<420?route(g,i,0).extra:0])
  $('home').value=ranked.sort((a,b)=>Math.abs(a[1]-135)-Math.abs(b[1]-135))[0][0];home()
 }
 function home(){sel('entry',g.homes[$('home').value][1].map((e,i)=>'Вход '+(i+1)));calc()}
-function calc(x,b,s){r=route(g,+$('home').value,+$('entry').value,x,b,s);mode='';fit();update()}
+function calc(x,b,s){$('focus').selectedIndex=alt?2:1;r=route(g,+$('home').value,+$('entry').value,x,b,s);mode='';fit();update()}
 function fit(){overview=false;
  let ps=alt?r.station:r.via;ps=ps.concat(r.direct)
  const range=i=>[Math.min(...ps.map(a=>a[i])),Math.max(...ps.map(a=>a[i]))]
@@ -45,7 +45,7 @@ function draw(){
  }}
  for(let [,es] of g.homes)for(let e of es){ctx.fillStyle='#8c9c8b';ctx.beginPath();ctx.arc(...project(e),2.6,0,7);ctx.fill()}
  $('overview').classList.toggle('on',overview)
- if(overview){marks();return}
+ if(overview){$('box').classList.remove('on');$('via').classList.remove('on');marks();return}
  let track=alt?r.station:r.via
  path(track,'white',10);path(track,'#007852',6);ctx.setLineDash([5,6]);path(r.direct,'#364c49',2);ctx.setLineDash([])
  function pin(pt,text,color,down=false){
@@ -55,7 +55,7 @@ function draw(){
  }
  for(let b of g.bins)if(b!=r.b||alt){ctx.fillStyle='#cf7033';ctx.fillRect(...project(b).map(z=>z-4),8,8)}
  for(let v of g.shops)pin(v,'ВВ','#598338')
- pin(g.nodes[r.exit],'Финиш','#263d36',true);pin(alt?g.nodes[r.box]:r.b,alt?'Drop Box':'Бак',alt?'#427852':'#bc5825',dist(project(r.e),project(alt?g.nodes[r.box]:r.b))<85);pin(r.e,'Вход','#007852')
+ pin(g.nodes[r.exit],'Финиш','#263d36',true);pin(alt?g.nodes[r.box]:r.b,alt?(r.fallback?'Нет точки':'Drop Box'):'Бак',alt?'#427852':'#bc5825',dist(project(r.e),project(alt?g.nodes[r.box]:r.b))<85);pin(r.e,'Вход','#007852')
  let m=[1,2,5,10,20,50,100,200,500].filter(x=>x*scale<96).pop()||1
  ctx.fillStyle='#283b32';ctx.fillRect(15,h-18,m*scale,2);ctx.fillText(m+' м',15+m*scale/2,h-23)
  let [x,y,k]=g.origin;$('osm').href='https://www.openstreetmap.org/#map=18/'+(y-r.e[1]/111320)+'/'+(x+r.e[0]/k)
@@ -66,18 +66,20 @@ function draw(){
 function update(){if(overview)draw();
  const m=model(p,r),j=$('focus').selectedIndex,line=m.rows[alt?2:1],extra=alt?r.alt:r.extra
  $('metrics').innerHTML=[['Обычный путь',num(r.base)+' м'],['С остановкой',num(r.base+extra)+' м'],['Отклонение','+'+num(extra)+' м'],['С операциями',num(line.time,2)+' мин']].map(([a,b])=>'<div>'+a+'<strong>'+b+'</strong></div>').join('')
- $('notice').textContent='Привязка входа к сети '+r.e[3]+' м, бака '+r.b[3]+' м. Финиш условный. '+(alt?'Средний обход к станции по входам дома '+num(r.mean)+' м. ':'')+'Доступ и принадлежность площадки требуют проверки.'
+ $('notice').textContent=(r.fallback?'Нет подходящего узла. Расчёт станции условно у входа. Укажите точку вручную. ':'')+'Привязка входа к сети '+r.e[3]+' м, бака '+r.b[3]+' м. Финиш условный. '+(alt?'Средний обход к станции по входам дома '+num(r.mean)+' м. ':'')+'Доступ и принадлежность площадки требуют проверки.'
  $('summary').innerHTML='<small>РАСЧЁТ ЗА МЕСЯЦ　 /　'+num(m.n,1)+' ОПЛАТ</small><table><tr><th>Вариант</th><th>Порог, шт.</th><th>Итог / маржа</th></tr>'+m.rows.map((v,i)=>'<tr class="'+(i===(alt?2:1)?'chosen':'')+'"><td>'+v.title+'</td><td>'+num(v.min)+'</td><td class="'+(v.value<0?'loss':'')+'">'+rub(v.value)+' · '+(m.n?num(v.value/(m.n*p.price)*100,1)+'%':'—')+'</td></tr>').join('')+'</table><div class="verdict"><b>'+(m.gain>0?'Drop Box выгоднее QR с '+num(m.cross)+' оплат в месяц':'Станция не даёт экономии на пакет')+'</b><br>'+(m.payback==Infinity?'При текущем спросе вложения не возвращаются.':'Возврат вложений за '+num(m.payback,1)+' мес.')+'</div>'
+ if(r.fallback)document.querySelector('.verdict').textContent='Автоподбор не нашёл места. Цифры Drop Box у входа — только ориентир.'
+ else if(m.rows[2].value<0&&m.payback!==Infinity)document.querySelector('.verdict').append(' При этом сама точка убыточна.')
  const v=m.rows[j],q=[1,3,5,7,10,15]
  $('heat').innerHTML='<h3>Чувствительность к спросу</h3><p>Результат, ₽/мес. По горизонтали — оплаты от показов.</p><table><tr><th>Доставок / день</th>'+q.map(a=>'<th>'+a+'%</th>').join('')+'</tr>'+[10,25,50,75,100,150].map(d=>'<tr><td>'+d+'</td>'+q.map(a=>{let y=30*d*p.show*a/10000*v.unit-v.f;return '<td style="background:rgba('+(y<0?'231,126,69':'44,162,100')+','+(.09+.45*Math.min(1,Math.abs(y)/8000))+')">'+rub(y).slice(0,-2)+'</td>'}).join('')+'</tr>').join('')+'</table>'
  let a=simulation(p,r)[j],bins=Array(32).fill(0)
  for(let y of a)bins[Math.min(31,Math.floor(32*(y-a[0])/(a[4999]-a[0]||1)))]++
  $('risk').innerHTML='<h3>Риск убытка</h3><strong>'+num(a.filter(x=>x<0).length/50,1)+'%</strong><span> из 5 000 сценариев</span><div class="hist">'+bins.map((x,i)=>'<i style="height:'+100*x/Math.max(...bins)+'%;background:'+((a[0]+(i+.5)*(a[4999]-a[0])/32)<0?'#df804e':'#16765a')+'"></i>').join('')+'</div><p>10-й процентиль '+rub(a[500])+'　·　90-й '+rub(a[4500])+'</p><p>Доставки, конверсия и цена минуты независимо меняются на ±25% равномерно. Это допущение, не прогноз спроса.</p>'
 }
-function toggle(v){alt=v;mode='';fit();update()}
+function toggle(v){alt=v;$('focus').selectedIndex=alt?2:1;mode='';fit();update()}
 $('via').onclick=()=>toggle(false);$('box').onclick=()=>toggle(true)
 $('fit').onclick=fit;$('optimal').onclick=()=>{alt=true;calc(r.exit,r.bin)}
-for(let a of document.querySelectorAll('[data-mode]'))a.onclick=()=>{if(overview)fit();if(a.dataset.mode!='exit')alt=a.dataset.mode=='station';mode=mode==a.dataset.mode?'':a.dataset.mode;draw();update()}
+for(let a of document.querySelectorAll('[data-mode]'))a.onclick=()=>{if(overview)fit();if(a.dataset.mode!='exit')alt=a.dataset.mode=='station';$('focus').selectedIndex=alt?2:1;mode=mode==a.dataset.mode?'':a.dataset.mode;draw();update()}
 function zoom(f){scale=Math.max(.16,Math.min(10,scale*f));draw()}
 $('plus').onclick=()=>zoom(1.4);$('minus').onclick=()=>zoom(.714)
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,...center]}
@@ -99,11 +101,11 @@ cv.onpointerup=e=>{
 $('report').onclick=()=>window.print();$('info').onclick=()=>{$('method').open=true;$('method').scrollIntoView()}
 $('focus').onchange=update;$('district').onchange=district;$('home').onchange=home;$('entry').onchange=()=>calc()
 $('base').onclick=()=>{cost=false;fields()};$('settings').onclick=()=>{cost=true;fields()};$('reset').onclick=()=>{reset();update()}
-sel('district',districts.map(g=>g.name));reset();district();window.onresize=fit
+sel('district',districts.map(g=>g.name));reset();district();window.onresize=()=>{if(overview){overview=false;$('overview').click()}else fit()}
 
 $('overview').onclick=()=>{
  if(overview){overview=false;fit();return}
- mode='';overview=true
+ mode='';alt=false;$('focus').selectedIndex=1;update();overview=true
  g.samples??=g.homes.map((_,i)=>route(g,i,0))
  center=[570,545];scale=Math.min((cv.clientWidth-16)/1220,(cv.clientHeight-20)/1240);draw()
 }
@@ -118,4 +120,17 @@ window.onbeforeprint=()=>{fit();
  const xy=pt=>(g.origin[1]-pt[1]/111320).toFixed(6)+', '+(g.origin[0]+pt[0]/g.origin[2]).toFixed(6)
  $('print').innerHTML='<h2>Параметры расчёта</h2><p></p>'+inputs.map(([id,t,v,min,max,step,u])=>t+' — '+num(p[id],2)+' '+u).join('<br>')+'<p>¹ Включая передачу и гигиену. Порог указан в оплатах за месяц. Сценарий без полевых замеров.</p>'
  $('print').querySelector('p').textContent=g.homes[$('home').value][0]+' • Вход '+xy(r.e)+' • Бак '+xy(r.b)+' • Финиш '+xy(g.nodes[r.exit])+' • Drop Box '+xy(g.nodes[r.box])+' • Обходы '+num(r.extra)+' и '+num(r.alt)+' м. Анализ риска — '+$('focus').selectedOptions[0].text
+}
+const viewer=document.createElement('dialog')
+viewer.innerHTML='<button id="back">← Вернуться к карте</button><iframe title="Drop Box"></iframe>'
+document.body.append(viewer)
+$('back').onclick=()=>viewer.close()
+viewer.onclose=()=>viewer.querySelector('iframe').srcdoc=''
+$('inspect').onclick=()=>{
+ const m=model(p,r),params={...p,n:Math.round(m.n),scanTime:m.rows[2].time,save:m.rows[1].time-m.rows[2].time,address:(r.fallback?'Условная точка у входа · ':'')+$('home').selectedOptions[0].text}
+ const src='BOX_CONTENT'
+ if(src.length<100){window.open('../box/index.html','_blank');return}
+ viewer.showModal()
+ const raw=new TextDecoder().decode(Uint8Array.from(atob(src),v=>v.charCodeAt(0)))
+ viewer.querySelector('iframe').srcdoc=raw.replace('<script>',()=>'<script>window.routeData='+JSON.stringify(params).replaceAll('<','\\u003c')+';</script><script>')
 }

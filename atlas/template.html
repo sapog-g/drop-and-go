@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drop &amp; Go · Intelligence 3.1 · Петербург</title>
+<style>/*STYLE*/</style>
+<header><div class="wrap"><b><i>↳</i> Drop &amp; Go</b><span>Intelligence 3.1</span><a href="#entrances">Проверка по входам ↓</a></div></header>
+<main class="wrap">
+<small>Санкт-Петербург　 /　 Исследование маршрутов</small>
+<h1>Где станция оправдает затраты?</h1>
+<p class="intro">После доставки курьер может отнести пакет с мусором прямо к баку или оставить его на общей станции. Станцию опустошает дворник. Измени его маршрут и посмотри, где экономия времени курьера может покрыть расходы.</p>
+<div class="layout">
+<section class="map">
+<div class="toolbar"><select id="district" aria-label="Район"><option value="-1">Все 18 районов</option></select><button id="reset">Сбросить</button></div>
+<div class="plot"><canvas id="city" aria-label="Расположение расчётных точек станций"></canvas></div>
+<div class="legend"><span>Все точки</span><span>Прошли отбор</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></div>
+</section>
+<section class="panel">
+<small>Пар зданий выше порога</small>
+<div role="status"><strong id="count"></strong><span id="of"></span></div>
+<p id="summary"></p>
+<fieldset><legend>Путь дворника сверх обычного обхода</legend>
+<div id="legs"><button>По пути</button><button>В одну сторону</button><button>Туда и обратно</button></div></fieldset>
+<label>Выносов на дом за месяц <output id="quantity" for="orders"></output><input type="range" min="10" max="240" step="5" id="orders" value="150"></label>
+<label>Если бак ближе на <output id="bias" for="correction"></output><input type="range" min="0" max="150" step="5" id="correction" value="0"></label>
+</section>
+</div>
+<details><summary>Как устроен расчёт</summary>
+<p>Порог пройден, когда расчётная стоимость сэкономленного времени курьера выше затрат на бокс, QR-пакеты и обслуживание. На первом этапе сравниваем пути от центров зданий. Переключатель «По пути» сохраняет оплату работы у станции. Поправка «Если бак ближе» сокращает прямой путь курьера, а маршрут дворника остаётся прежним.</p>
+<p>Месяц в модели — 30 дней. Два модуля по 120 л, восемь пакетов за цикл, два обхода в день. Спрос равномерный. Пиковые часы и отказы здесь не учтены. Заложено 60 000 ₽ на монтаж и оборудование со сроком службы 24 месяца, сервис — 3 000 ₽ в месяц, доплата за QR-пакет — 10 ₽. Минута курьера стоит 10 ₽, скорость 75 м/мин. Передача на станции экономит ещё 30 секунд по допущению модели.</p>
+<p>Один визит занимает 3 минуты плюс ходьба при 60 м/мин. Стоимость минуты дворника — 9,2 ₽, расходники — 5 ₽ за визит, контроль — 600 ₽ в месяц. Целевая маржа УК — 20% от суммы договора. Все ставки и объёмы условны. Реальных заказов, договоров и полевых замеров нет. Дальнейший путь курьера неизвестен. Часть баков и проходов может отсутствовать на карте.</p></details>
+<article id="entrances">
+<small>Проверка по подъездам　 /　 Исходный сценарий</small>
+<h2>Что меняется у двери</h2>
+<p>У 64 из 177 пар удалось построить пути до станции в пределах 250 м от всех отмеченных входов. У 47 пар станция всё ещё выгоднее по расчёту. У 15 из них совпали названия обслуживающих организаций. Шесть участков выбраны для выезда.</p>
+<p class="sub">Ниже зафиксированы 150 выносов на дом, путь дворника в одну сторону и нулевая поправка. Ползунки выше относятся только к городской карте.</p>
+<div class="toolbar"><select id="filter" aria-label="Выборка"><option>6 участков для выезда</option><option>15 пар после двух проверок</option><option>Все 177 исходных пар</option></select><select id="pair" aria-label="Дома"></select></div>
+<div class="layout">
+<div><svg viewBox="0 0 540 252" id="scheme" role="img" aria-label="Схема маршрутов от входов до станции"></svg><p class="sub">Отмеченные входы двух зданий и станция ◆. Линии показывают путь по графу с привязкой до 35 м. Нумерация условная.</p></div>
+<div class="fact"><small id="where"></small><h3 id="homes"></h3><div id="rows"></div><p id="advice"></p><a id="open" target="_blank" rel="noopener">Точка станции ↗</a>　<a id="bin" target="_blank" rel="noopener">Отметка бака в OSM ↗</a></div>
+</div>
+<details><summary>Расстояния по входам и смысл запаса</summary>
+<p>Запас в метрах — разница между расчётным сокращением пути и минимально необходимым для покрытия расходов. Сначала берём среднее по входам дома, затем среднее двух домов. При недостатке данных или пути свыше 250 м результат пропускаем. Совпадение названий УК в открытых справочниках требует проверки по ИНН.</p>
+<table><thead><tr><th>Вход в OSM</th><th>Дом</th><th>До бокса</th><th>До бака</th></tr></thead><tbody id="walks"></tbody></table>
+</details></article>
+<footer>Георгий Сапоговский · независимый проект · декабрь 2026<br>Геоданные © OpenStreetMap contributors · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> · <a href="https://github.com/sapog-g/drop-and-go/tree/main/atlas">Код, методика и ограничения</a></footer>
+</main>
+<script>/*DATA*/</script>
+<script>/*MODEL*/</script>
+<script>/*VIEW*/</script>
+<!--OFL-->
+</html>
